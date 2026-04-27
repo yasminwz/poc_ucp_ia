@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UCP Premium Checkout 💎</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --bg: #ffffff;
+            --secondary: #f8f9fa;
+            --text-main: #202124;
+            --text-sub: #5f6368;
+            --border: #dadce0;
+            --success: #188038;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--secondary);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Container Principal (Mobile-ish) */
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+            position: relative;
+        }
+
+        /* Header */
+        header {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        /* Chat Area */
+        #chat-window {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .message.ai {
+            background-color: var(--secondary);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.user {
+            background-color: var(--primary);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message img {
+            max-width: 100%;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            background: var(--secondary);
+            border-radius: 24px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+        }
+
+        input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            outline: none;
+            padding: 8px 0;
+            font-size: 1rem;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-sub);
+            padding: 8px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .send-btn {
+            color: var(--primary);
+        }
+
+        /* Image Preview */
+        #image-preview {
+            display: none;
+            padding: 8px 16px;
+            background: white;
+            border-top: 1px solid var(--border);
+        }
+
+        .preview-content {
+            position: relative;
+            display: inline-block;
+        }
+
+        .preview-content img {
+            height: 60px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .remove-img {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ea4335;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        /* Bottom Sheet (Checkout) */
+        #checkout-sheet {
+            position: absolute;
+            bottom: -100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.1);
+            transition: bottom 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 100;
+            padding: 24px;
+            max-height: 90%;
+            overflow-y: auto;
+        }
+
+        #checkout-sheet.open {
+            bottom: 0;
+        }
+
+        .sheet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .sheet-header h2 {
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            font-size: 1.4rem;
+        }
+
+        /* Card Styles */
+        .ucp-card {
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            position: relative;
+        }
+
+        .ucp-card .img {
+            width: 80px;
+            height: 80px;
+            background: #f1f3f4;
+            border-radius: 12px;
+            object-fit: cover;
+        }
+
+        .ucp-card-info {
+            flex: 1;
+        }
+
+        .ucp-card-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .ucp-card-price {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .ucp-card-sub {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+            margin-top: 4px;
+        }
+
+        .payment-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 26px;
+            background: #1a73e8;
+            border-radius: 4px;
+        }
+
+        .pay-btn {
+            background: #000;
+            color: white;
+            width: 100%;
+            padding: 16px;
+            border-radius: 30px;
+            border: none;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .pay-btn:disabled {
+            background: #ccc;
+        }
+
+        /* Overlay */
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 99;
+        }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: var(--primary);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+        }
+
+        /* Carousel */
+        .carousel-container {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            gap: 12px;
+            padding-bottom: 12px;
+            margin-top: 12px;
+            width: 100%;
+            max-width: calc(100vw - 40px);
+        }
+
+        .carousel-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        .carousel-card {
+            scroll-snap-align: start;
+            flex: 0 0 200px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            text-align: left;
+        }
+
+        .carousel-img {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+        }
+
+        .carousel-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .carousel-price {
+            color: var(--success);
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 12px;
+        }
+
+        .carousel-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 2px 4px rgba(26, 115, 232, 0.3);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-container">
+        <header>
+            <div class="logo">Yaia-store<span>:</span></div>
+            <button class="icon-btn" onclick="toggleWallet()">👛</button>
+        </header>
+
+        <div id="chat-window">
+            <div class="message ai">Olá! Sou seu assistente Yaia-store. Como posso ajudar você hoje? 🛍️</div>
+        </div>
+
+        <div id="image-preview">
+            <div class="preview-content">
+                <img id="preview-img" src="">
+                <div class="remove-img" onclick="clearImage()">×</div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <button class="icon-btn" onclick="document.getElementById('file-input').click()">📷</button>
+            <input type="file" id="file-input" style="display:none" accept="image/*" onchange="handleImage(this)">
+
+            <div class="input-wrapper">
+                <input type="text" id="user-msg" placeholder="Pergunte algo..." onkeypress="if(event.key==='Enter') send()">
+            </div>
+
+            <button class="icon-btn send-btn" onclick="send()">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                    <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Overlay p/ fechar o sheet -->
+        <div id="overlay" onclick="closeCheckout()"></div>
+
+        <!-- Bottom Sheet de Checkout -->
+        <div id="checkout-sheet">
+            <div class="sheet-header">
+                <h2>Resumo do Pedido</h2>
+                <button class="icon-btn" onclick="closeCheckout()">✕</button>
+            </div>
+
+            <div id="checkout-content">
+                <!-- Dinâmico -->
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px;">
+                <span>Pagar Yaia-store</span>
+                <span style="font-size: 1.4rem; font-weight: 600;" id="total-val">R$ 0.00</span>
+            </div>
+
+            <button class="pay-btn" id="final-pay-btn" onclick="completePurchase()">
+                Pagar com <span style="font-family: 'Outfit'">Cartão</span>
+            </button>
+
+            <p style="font-size: 0.7rem; color: var(--text-sub); margin-top: 16px; text-align: center;">
+                Ao continuar, você está finalizando seu pedido na Yaia-store e concorda com os termos e política de privacidade.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let currentImage = null;
+        let currentCheckoutId = null;
+        let userWallet = null;
+        let originalTotal = 0;
+
+        async function loadWallet() {
+            try {
+                const res = await fetch('/wallet');
+                userWallet = await res.json();
+            } catch (e) { }
+        }
+
+        // Carrega a carteira no início
+        loadWallet();
+
+        function handleImage(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    currentImage = {
+                        mime_type: file.type,
+                        data: e.target.result.split(',')[1]
+                    };
+                    document.getElementById('preview-img').src = e.target.result;
+                    document.getElementById('image-preview').style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function clearImage() {
+            currentImage = null;
+            document.getElementById('image-preview').style.display = 'none';
+            document.getElementById('file-input').value = '';
+        }
+
+        function buyProduct(id, name) {
+            const input = document.getElementById('user-msg');
+            input.value = `Gostei da(o) ${name}, quero iniciar a compra!`;
+            send();
+        }
+
+        function appendMessage(text, type, imgData = null) {
+            const win = document.getElementById('chat-window');
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+
+            if (imgData) {
+                const img = document.createElement('img');
+                img.src = `data:image/jpeg;base64,${imgData}`;
+                div.appendChild(img);
+            }
+
+            let processedText = text;
+            if (type === 'ai') {
+                const cardRegex = /\[PRODUCT_CARD\|(.*?)\|(.*?)\|(.*?)\|(.*?)\]/g;
+                let cardsHtml = '';
+                let hasCards = false;
+
+                processedText = processedText.replace(cardRegex, (match, id, name, price, img) => {
+                    hasCards = true;
+                    const cleanImg = img.trim().replace(/"/g, '').replace(/'/g, ''); // Limpa sujeiras da IA
+                    cardsHtml += `
+                <div class="carousel-card">
+                    <img src="${cleanImg}" class="carousel-img" onerror="this.src='https://placehold.co/200x200?text=Produto'">
+                    <div class="carousel-title">${name.trim()}</div>
+                    <div class="carousel-price">R$ ${parseFloat(price).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                    <button onclick="buyProduct('${id.trim()}', '${name.replace(/'/g, "\\'").trim()}')" class="carousel-btn">Comprar</button>
+                </div>`;
+                    return ''; // Remove o texto original do card
+                });
+
+                processedText = processedText.replace(/\/assets\/products\/[\w.-]+/gi, ''); // Remove URLs soltas
+
+                if (hasCards) {
+                    const carouselId = 'carousel-' + Date.now();
+                    processedText += `
+                <div style="position: relative; margin-top: 12px; display: flex; align-items: center;">
+                    <button onclick="document.getElementById('${carouselId}').scrollBy({left: -200, behavior: 'smooth'})" style="position: absolute; left: -10px; z-index: 10; background: white; border: 1px solid #ccc; border-radius: 50%; width: 32px; height: 32px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2); font-weight: bold; color: var(--text-main);">❮</button>
+                    
+                    <div id="${carouselId}" class="carousel-container">${cardsHtml}</div>
+                    
+                    <button onclick="document.getElementById('${carouselId}').scrollBy({left: 200, behavior: 'smooth'})" style="position: absolute; right: -10px; z-index: 10; background: white; border: 1px solid #ccc; border-radius: 50%; width: 32px; height: 32px; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.2); font-weight: bold; color: var(--text-main);">❯</button>
+                </div>`;
+                }
+            }
+
+            const span = document.createElement('span');
+            span.innerHTML = processedText.replace(/\n/g, '<br>');
+            div.appendChild(span);
+
+            win.appendChild(div);
+            win.scrollTop = win.scrollHeight;
+        }
+
+        async function send() {
+            const input = document.getElementById('user-msg');
+            const text = input.value;
+            if (!text && !currentImage) return;
+
+            appendMessage(text, 'user', currentImage ? currentImage.data : null);
+            input.value = '';
+
+            const payload = {
+                message: text || "Analise esta imagem",
+                images: currentImage ? [currentImage] : []
+            };
+
+            clearImage();
+
+            try {
+                const res = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                appendMessage(data.response, 'ai');
+
+                // Se a IA criou um checkout, abre a UI automaticamente
+                if (data.latest_checkout && data.latest_checkout.status === 'incomplete') {
+                    openCheckoutUI(data.latest_checkout);
+                }
+            } catch (e) {
+                appendMessage("Erro ao conectar com o servidor.", "ai");
+            }
+        }
+
+        async function checkUcpStatus() {
+            // Busca a última sessão de checkout (simplificado para a POC)
+            // No mundo real, a IA retornaria o checkout_id na resposta ou emitiria um evento
+            const res = await fetch('/products'); // Apenas para trigger de teste, vamos buscar o wallet
+            const wallet = await fetch('/wallet').then(r => r.json());
+
+            // Simulação: Se a IA mencionou "Checkout Premium" ou similar, abrimos a UI
+            // Para esta POC, vamos adicionar um botão na mensagem da IA ou detectar via polling
+        }
+
+        // Expor função para ser chamada via "Injeção" ou detecção
+        function openCheckoutUI(checkoutData) {
+            currentCheckoutId = checkoutData.id;
+            const content = document.getElementById('checkout-content');
+            const item = checkoutData.line_items[0];
+
+            content.innerHTML = `
+            <div class="ucp-card">
+                <img src="${item.item.image_url}" class="img" onerror="this.src='https://placehold.co/200x200?text=Produto'">
+                <div class="ucp-card-info">
+                    <div class="ucp-card-title">${item.item.title}</div>
+                    <div class="ucp-card-price">R$ ${item.totals[0].amount.value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                    <div class="ucp-card-sub" style="color: #1a73e8; font-weight:500">Benefício Yaia-store</div>
+                    <div class="ucp-card-sub">Qtd: ${item.quantity}</div>
+                </div>
+            </div>
+
+            <div class="ucp-card" style="display:flex; justify-content: space-between">
+                <div class="payment-card">
+                    <div class="card-icon"></div>
+                    <div>
+                        <div style="font-weight:600">Cartão de Crédito Principal</div>
+                        <div class="ucp-card-sub">Visa ···· 1234</div>
+                    </div>
+                </div>
+                <span>❯</span>
+            </div>
+
+            <div class="ucp-card" style="display:block;">
+                <div style="display:flex; justify-content: space-between; align-items: center;">
+                    <div style="display:flex; gap: 12px; align-items:center">
+                        <span style="font-size: 1.4rem">🪙</span>
+                        <div>
+                            <div style="font-weight:600">Pontos Yaia-store</div>
+                            <div class="ucp-card-sub" id="points-balance">Carregando saldo...</div>
+                        </div>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="use-points-toggle" onchange="togglePoints()">
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+                <div id="points-input-container" style="display:none; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--border);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <label style="font-size: 0.9rem; font-weight: 500;">Pontos a utilizar:</label>
+                        <span id="max-points-label" style="font-size: 0.8rem; color: var(--primary); cursor: pointer; font-weight: 600;" onclick="useMaxPoints()">Usar máximo</span>
+                    </div>
+                    <input type="number" id="points-to-use" min="0" value="0" oninput="updatePointsCalculation()" style="width: calc(100% - 22px); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 1rem;">
+                    <div id="points-discount-preview" style="font-size: 0.85rem; color: var(--success); margin-top: 8px;">Desconto: R$ 0.00</div>
+                </div>
+            </div>
+        `;
+
+            originalTotal = checkoutData.totals.find(t => t.type === 'total').amount.value;
+            document.getElementById('total-val').innerText = `R$ ${originalTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+            if (userWallet) {
+                const brlWallet = (userWallet.points / 10).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                document.getElementById('points-balance').innerText = `Saldo: ${userWallet.points} pts (R$ ${brlWallet})`;
+            }
+
+            document.getElementById('checkout-sheet').classList.add('open');
+            document.getElementById('overlay').style.display = 'block';
+        }
+
+        function closeCheckout() {
+            document.getElementById('checkout-sheet').classList.remove('open');
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('use-points-toggle').checked = false; // reset
+            if (document.getElementById('total-val')) {
+                togglePoints(); // reset visual
+            }
+        }
+
+        function useMaxPoints() {
+            if (!userWallet) return;
+            const pointsNeededForTotal = originalTotal * 10;
+            const pointsToUse = Math.min(userWallet.points, pointsNeededForTotal);
+            document.getElementById('points-to-use').value = pointsToUse;
+            updatePointsCalculation();
+        }
+
+        function togglePoints() {
+            const usePoints = document.getElementById('use-points-toggle').checked;
+            const container = document.getElementById('points-input-container');
+
+            if (usePoints) {
+                container.style.display = 'block';
+                useMaxPoints();
+            } else {
+                container.style.display = 'none';
+                document.getElementById('points-to-use').value = 0;
+                updatePointsCalculation();
+            }
+        }
+
+        function formatBRL(value) {
+            return value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function updatePointsCalculation() {
+            const input = document.getElementById('points-to-use');
+            const preview = document.getElementById('points-discount-preview');
+            let points = parseInt(input.value) || 0;
+            let errorMsg = "";
+
+            if (userWallet && points > userWallet.points) {
+                errorMsg = "Saldo insuficiente. Ajustado para o máximo.";
+                points = userWallet.points;
+                input.value = points;
+            }
+
+            const maxPointsForTotal = originalTotal * 10;
+            if (points > maxPointsForTotal) {
+                points = maxPointsForTotal;
+                input.value = points;
+            }
+
+            const discount = points / 10;
+
+            if (errorMsg) {
+                preview.innerHTML = `<span style="color: #ea4335;">${errorMsg}</span><br>Desconto: R$ ${formatBRL(discount)}`;
+            } else {
+                preview.innerText = `Desconto: R$ ${formatBRL(discount)}`;
+            }
+
+            let newTotal = originalTotal - discount;
+            document.getElementById('total-val').innerText = `R$ ${formatBRL(newTotal)}`;
+
+            const btn = document.getElementById('final-pay-btn');
+            if (newTotal === 0) {
+                btn.innerHTML = 'Pagar com <span style="font-family: \'Outfit\'">Pontos</span>';
+            } else if (discount > 0) {
+                btn.innerHTML = 'Pagamento Misto (Cartão + Pontos)';
+            } else {
+                btn.innerHTML = 'Pagar com <span style="font-family: \'Outfit\'">Cartão</span>';
+            }
+        }
+
+        async function completePurchase() {
+            const btn = document.getElementById('final-pay-btn');
+            btn.disabled = true;
+            btn.innerText = "Processando...";
+
+            const usePoints = document.getElementById('use-points-toggle').checked;
+            let pointsUsed = 0;
+            if (usePoints) {
+                pointsUsed = parseInt(document.getElementById('points-to-use').value) || 0;
+            }
+
+            let instruments = [];
+
+            if (usePoints && pointsUsed > 0) {
+                instruments.push({
+                    id: "points-wallet",
+                    handler_id: "points_handler",
+                    type: "points",
+                    amount: pointsUsed // O back-end UCP lidará com a conversão se necessário
+                });
+            }
+
+            const finalCash = originalTotal - (pointsUsed / 10);
+            if (finalCash > 0) {
+                instruments.push({
+                    id: "default-card",
+                    handler_id: "card_handler",
+                    type: "card",
+                    amount: finalCash
+                });
+            }
+
+            // Primeiro atualiza o pagamento 
+            await fetch(`/checkout-sessions/${currentCheckoutId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    payment: {
+                        instruments: instruments
+                    }
+                })
+            });
+
+            // Completa
+            const res = await fetch(`/checkout-sessions/${currentCheckoutId}/complete`, { method: 'POST' });
+            const order = await res.json();
+
+            btn.innerText = "✓ Pedido realizado com sucesso!";
+            setTimeout(() => {
+                closeCheckout();
+                appendMessage(`Parabéns! Seu pedido ${order.id} foi realizado com sucesso. 🚀`, "ai");
+                btn.disabled = false;
+                btn.innerHTML = 'Pay with <span style="font-family: \'Outfit\'">G Pay</span>';
+            }, 2000);
+        }
+
+        // Polling básico para simular a IA abrindo o checkout
+        // Na prática, o backend poderia retornar um campo extra "action": "open_checkout"
+        const originalFetch = window.fetch;
+        window.fetch = async (...args) => {
+            const response = await originalFetch(...args);
+            if (args[0] === '/chat' && response.ok) {
+                const clone = response.clone();
+                const data = await clone.json();
+                // Truque: vamos buscar a última sessão de checkout criada
+                // Já que a IA acabou de rodar a tool call
+                setTimeout(async () => {
+                    const checkouts = await originalFetch('/wallet'); // simulando busca
+                    // Como não temos lista de checkouts, vamos buscar o último criado no backend
+                    // Vou adicionar um pequeno delay e abrir se houver um checkout incompleto
+                }, 500);
+            }
+            return response;
+        };
+
+        // Para fins de demonstração, vamos interceptar a criação de checkout
+        const checkCreation = setInterval(async () => {
+            // Se houver uma sessão no backend, vamos pegar a última e mostrar
+            // (Isso é apenas para a POC funcionar de forma mágica)
+        }, 2000);
+
+    </script>
+
+</body>
+
+</html>

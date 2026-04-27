@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UCP Smart Checkout 🛍️</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; height: 100vh; }
+        
+        /* Product Grid */
+        .container { flex: 1; padding: 40px; overflow-y: auto; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px; }
+        .product-card { background: var(--card); border-radius: 12px; padding: 16px; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); transition: transform 0.2s; }
+        .product-card:hover { transform: translateY(-4px); }
+        .product-img { width: 100%; height: 200px; object-fit: cover; border-radius: 8px; margin-bottom: 12px; background: #eee; }
+        .product-name { font-weight: 600; margin: 0 0 8px 0; }
+        .product-price { color: var(--primary); font-weight: 600; font-size: 1.2rem; }
+        .btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; width: 100%; margin-top: 12px; font-weight: 600; }
+
+        /* Sidebar Chat */
+        .sidebar { width: 400px; background: var(--card); border-left: 1px solid #e2e8f0; display: flex; flex-direction: column; }
+        .chat-header { padding: 20px; border-bottom: 1px solid #e2e8f0; background: var(--primary); color: white; }
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+        .msg { padding: 10px 14px; border-radius: 12px; max-width: 80%; line-height: 1.4; }
+        .msg.user { background: #e2e8f0; align-self: flex-end; }
+        .msg.ia { background: #6366f11a; border: 1px solid #6366f133; align-self: flex-start; }
+        .chat-input-area { padding: 20px; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; }
+        input { flex: 1; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; outline: none; }
+        
+        /* Wallet & UCP Status */
+        .ucp-status { padding: 15px 20px; background: #f1f5f9; font-size: 0.9rem; border-bottom: 1px solid #e2e8f0; }
+        .wallet-info { display: flex; justify-content: space-between; margin-bottom: 5px; }
+        .status-badge { font-weight: 600; color: #059669; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Vitrine UCP 🛍️</h1>
+        <div id="product-grid" class="grid"></div>
+    </div>
+
+    <div class="sidebar">
+        <div class="chat-header">
+            <strong>Assistente UCP</strong>
+        </div>
+        <div class="ucp-status">
+            <div class="wallet-info">
+                <span>💰 Pontos: <b id="wallet-points">-</b></span>
+                <span>💵 Cash: <b id="wallet-cash">-</b></span>
+            </div>
+            <div>Sessão UCP: <span id="checkout-id" class="status-badge">Nenhuma</span></div>
+        </div>
+        <div id="chat-messages" class="chat-messages">
+            <div class="msg ia">Olá! Eu sou seu assistente inteligente. Escolha um produto ou me diga o que deseja comprar! 😊</div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="user-input" placeholder="Digite sua mensagem...">
+            <button class="btn" onclick="sendMessage()" style="width: auto; margin: 0;">Enviar</button>
+        </div>
+    </div>
+
+    <script>
+        async function loadProducts() {
+            const res = await fetch('/products');
+            const products = await res.json();
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = products.map(p => `
+                <div class="product-card">
+                    <img src="${p.image_url}" class="product-img" onerror="this.src='https://placehold.co/600x400?text=${p.name}'">
+                    <h3 class="product-name">${p.name}</h3>
+                    <p>${p.description}</p>
+                    <div class="product-price">R$ ${p.price.toFixed(2)}</div>
+                    <button class="btn" onclick="buyProduct('${p.id}')">Comprar Agora</button>
+                </div>
+            `).join('');
+        }
+
+        async function updateWallet() {
+            const res = await fetch('/wallet');
+            const wallet = await res.json();
+            document.getElementById('wallet-points').innerText = wallet.points.toLocaleString();
+            document.getElementById('wallet-cash').innerText = `R$ ${wallet.cash.toFixed(2)}`;
+        }
+
+        function appendMessage(text, type) {
+            const container = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.className = `msg ${type}`;
+            div.innerText = text;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendMessage(text) {
+            const input = document.getElementById('user-input');
+            const message = text || input.value;
+            if (!message) return;
+
+            if (!text) input.value = '';
+            appendMessage(message, 'user');
+
+            const res = await fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message })
+            });
+            const data = await res.json();
+            appendMessage(data.response, 'ia');
+            updateWallet();
+        }
+
+        function buyProduct(id) {
+            sendMessage(`Gostei do produto ${id}. Quero iniciar a compra!`);
+        }
+
+        // Setup
+        loadProducts();
+        updateWallet();
+    </script>
+</body>
+</html>
